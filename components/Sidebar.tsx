@@ -2,19 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { useSiteContent } from "./site-content-provider";
 import {
   Home,
   Info,
   Building2,
   Heart,
   Mail,
-  LayoutDashboard,
   LogOut,
   Edit,
-  ShieldCheck,
   User,
 } from "lucide-react";
 
@@ -23,24 +20,22 @@ interface SidebarProps {
   userEmail: string | null;
 }
 
-export function Sidebar({ isAdmin, userEmail }: SidebarProps) {
-  const router = useRouter();
+export function Sidebar({ userEmail }: SidebarProps) {
   const pathname = usePathname();
-  const { isEditMode, setIsEditMode } = useSiteContent();
 
   const handleSignOut = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.refresh();
+    window.location.href = "/";
   };
 
   const menuItems = [
     { label: "Home Interface", href: "/", icon: Home },
-    { label: "About Us Profile", href: "/about", icon: Info },
-    { label: "Our Companies", href: "/companies", icon: Building2 },
-    { label: "Social Impact", href: "/impact", icon: Heart },
-    { label: "Inquiry & Careers", href: "/contact", icon: Mail },
-    { label: "Console Credentials", href: "/protected", icon: LayoutDashboard },
+    { label: "About Us Profile", href: "/#about", icon: Info },
+    { label: "Our Companies", href: "/#companies", icon: Building2 },
+    { label: "Social Impact", href: "/#impact", icon: Heart },
+    { label: "Inquiry & Careers", href: "/#contact", icon: Mail },
+    { label: "Content Editor", href: "/protected/editor", icon: Edit },
   ];
 
   return (
@@ -98,26 +93,6 @@ export function Sidebar({ isAdmin, userEmail }: SidebarProps) {
 
       {/* Admin Controls & Logout */}
       <div className="flex flex-col gap-4 border-t border-[#F5F1EB]/10 pt-6">
-        {isAdmin && (
-          <div className="flex flex-col gap-2 bg-[#F5F1EB]/5 border border-[#C9A84C]/25 rounded p-3 text-xs">
-            <div className="flex items-center gap-1.5 text-[#C9A84C] font-semibold font-montserrat uppercase text-[9px]">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Admin Privileges</span>
-            </div>
-            
-            <button
-              onClick={() => setIsEditMode(!isEditMode)}
-              className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded font-montserrat font-bold uppercase text-[10px] tracking-wider transition duration-150 mt-1 ${
-                isEditMode
-                  ? "bg-[#C9A84C] text-[#0D1B2A]"
-                  : "bg-[#0D1B2A] text-[#C9A84C] border border-[#C9A84C]/40 hover:bg-[#F5F1EB]/10"
-              }`}
-            >
-              <Edit className="w-3.5 h-3.5" />
-              {isEditMode ? "Live Edit: ON" : "Toggle Live Edit"}
-            </button>
-          </div>
-        )}
 
         <button
           onClick={handleSignOut}

@@ -6,9 +6,13 @@ import { createClient } from "@/lib/supabase/client";
 
 interface SiteContentContextProps {
   content: Record<string, string>;
+  pendingChanges: Record<string, string>;
   isAdmin: boolean;
   isEditMode: boolean;
   setIsEditMode: (mode: boolean) => void;
+  setPendingValue: (id: string, value: string) => void;
+  savePendingChanges: () => Promise<void>;
+  clearPendingChanges: () => void;
   updateContent: (id: string, value: string) => Promise<void>;
 }
 
@@ -27,6 +31,7 @@ export function SiteContentProvider({
 }) {
   const router = useRouter();
   const [content, setContent] = useState<Record<string, string>>(initialContent);
+  const [pendingChanges, setPendingChanges] = useState<Record<string, string>>({});
   const [isEditMode, setIsEditMode] = useState<boolean>(false);
 
   // Sync state if initialContent changes server-side
@@ -51,8 +56,67 @@ export function SiteContentProvider({
     }
   };
 
+  const setPendingValue = (id: string, value: string) => {
+    setPendingChanges((prev) => {
+      const originalValue = content[id] ?? "";
+      if (value === originalValue) {
+        const updated = { ...prev };
+        delete updated[id];
+        return updated;
+      }
+      return {
+        ...prev,
+        [id]: value,
+      };
+    });
+  };
+
+  const clearPendingChanges = () => {
+    setPendingChanges({});
+  };
+
+  const savePendingChanges = async () => {
+    if (Object.keys(pendingChanges).length === 0) return;
+
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      const userId = user?.id || null;
+
+      const rows = Object.entries(pendingChanges).map(([id, value]) => {
+        const parts = id.split(".");
+        const page = parts[0] || "general";
+        const section = parts[1] || "general";
+        return {
+          id,
+          content_value: value,
+          page,
+          section,
+          updated_at: new Date().toISOString(),
+          updated_by: userId,
+        };
+      });
+
+      const { error } = await supabase.from("site_content").upsert(rows);
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      // Merge changes into local content and reset pending list
+      setContent((prev) => ({
+        ...prev,
+        ...pendingChanges,
+      }));
+      setPendingChanges({});
+      router.refresh();
+    } catch (err) {
+      console.error("Failed to commit modifications:", err);
+      throw err;
+    }
+  };
+
+  // Keep for legacy/direct client compatibility
   const updateContent = async (id: string, value: string) => {
-    // Optimistic Update
     setContent((prev) => ({
       ...prev,
       [id]: value,
@@ -60,12 +124,9 @@ export function SiteContentProvider({
 
     try {
       const supabase = createClient();
-      
-      // Fetch authenticated user ID to log as 'updated_by'
       const { data: { user } } = await supabase.auth.getUser();
       const userId = user?.id || null;
 
-      // Deduce 'page' and 'section' from key structure (e.g., 'home.hero.title' -> page='home', section='hero')
       const parts = id.split(".");
       const page = parts[0] || "general";
       const section = parts[1] || "general";
@@ -82,7 +143,6 @@ export function SiteContentProvider({
       if (error) {
         console.error(`Supabase save error for id '${id}':`, error.message);
       } else {
-        // Force Next.js server component tree revalidation
         router.refresh();
       }
     } catch (err) {
@@ -94,9 +154,13 @@ export function SiteContentProvider({
     <SiteContentContext.Provider
       value={{
         content,
+        pendingChanges,
         isAdmin,
-        isEditMode: isAdmin && isEditMode, // Only edit if both are true
+        isEditMode: isAdmin && isEditMode,
         setIsEditMode: handleSetEditMode,
+        setPendingValue,
+        savePendingChanges,
+        clearPendingChanges,
         updateContent,
       }}
     >

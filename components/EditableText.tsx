@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useSiteContent } from "./site-content-provider";
 
 interface EditableTextProps {
@@ -18,25 +18,20 @@ export function EditableText({
   className = "",
   as = "span",
 }: EditableTextProps) {
-  const { content, isEditMode, updateContent } = useSiteContent();
-  const valueFromContext = content[contentKey] ?? defaultText;
+  const { content, pendingChanges, isEditMode, setPendingValue } = useSiteContent();
+  const valueFromContext = pendingChanges[contentKey] !== undefined ? pendingChanges[contentKey] : (content[contentKey] ?? defaultText);
 
   // Local state for editing to prevent lags and sync on blur
   const [localVal, setLocalVal] = useState(valueFromContext);
-  const isSavingRef = useRef(false);
 
   // Sync local value when context shifts
   useEffect(() => {
     setLocalVal(valueFromContext);
   }, [valueFromContext]);
 
-  const handleSave = async () => {
-    if (isSavingRef.current) return;
+  const handleSave = () => {
     if (localVal === valueFromContext) return; // Skip if no edits made
-
-    isSavingRef.current = true;
-    await updateContent(contentKey, localVal);
-    isSavingRef.current = false;
+    setPendingValue(contentKey, localVal);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

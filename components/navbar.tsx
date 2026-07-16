@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useSiteContent } from "./site-content-provider";
 import { Menu, X, Edit, LogOut, ShieldAlert } from "lucide-react";
@@ -13,7 +13,6 @@ interface NavbarProps {
 }
 
 export function Navbar({ userEmail, isAdmin }: NavbarProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const { isEditMode, setIsEditMode } = useSiteContent();
 
@@ -31,15 +30,15 @@ export function Navbar({ userEmail, isAdmin }: NavbarProps) {
   const handleSignOut = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.refresh();
+    window.location.href = "/";
   };
 
   const navLinks = [
-    { label: "Home", href: "/" },
-    { label: "About", href: "/about" },
-    { label: "Our Companies", href: "/companies" },
-    { label: "Impact", href: "/impact" },
-    { label: "Contact", href: "/contact" },
+    { label: "Home", href: "/#home" },
+    { label: "About", href: "/#about" },
+    { label: "Our Companies", href: "/#companies" },
+    { label: "Impact", href: "/#impact" },
+    { label: "Contact", href: "/#contact" },
   ];
 
   return (
@@ -119,15 +118,9 @@ export function Navbar({ userEmail, isAdmin }: NavbarProps) {
             <div className="flex items-center gap-3">
               <Link
                 href="/auth/login"
-                className="text-xs font-sans font-medium uppercase tracking-wider text-[#F5F1EB]/80 hover:text-[#C9A84C] px-2 py-1.5 transition duration-200"
+                className="text-xs font-sans font-medium uppercase tracking-wider bg-[#C9A84C] text-[#0D1B2A] hover:bg-white hover:text-[#0D1B2A] px-5 py-1.5 rounded transition duration-200"
               >
                 Sign In
-              </Link>
-              <Link
-                href="/auth/sign-up"
-                className="text-xs font-sans font-medium uppercase tracking-wider bg-[#C9A84C] text-[#0D1B2A] hover:bg-white hover:text-[#0D1B2A] px-4 py-1.5 rounded transition duration-200"
-              >
-                Sign Up
               </Link>
             </div>
           )}
@@ -198,16 +191,9 @@ export function Navbar({ userEmail, isAdmin }: NavbarProps) {
               <Link
                 href="/auth/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="text-xs font-sans font-medium uppercase tracking-wider text-center text-[#F5F1EB] border border-[#F5F1EB]/20 py-2 rounded transition duration-200"
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/auth/sign-up"
-                onClick={() => setMobileMenuOpen(false)}
                 className="text-xs font-sans font-medium uppercase tracking-wider text-center bg-[#C9A84C] text-[#0D1B2A] py-2 rounded font-semibold transition duration-200"
               >
-                Sign Up
+                Sign In
               </Link>
             </div>
           )}
